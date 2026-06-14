@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Rainbow, Shuffle, RotateCcw, Copy, Check, Heart, Github } from 'lucide-react';
+import { Rainbow, Shuffle, RotateCcw, Copy, Check, Heart, Github, Archive } from 'lucide-react';
 import SectionCard from '@/components/SectionCard';
 import ColorInput from '@/components/ColorInput';
 import PaletteGrid from '@/components/PaletteGrid';
@@ -7,6 +7,7 @@ import VisionTabs from '@/components/VisionTabs';
 import PreviewCanvas from '@/components/PreviewCanvas';
 import ContrastScore from '@/components/ContrastScore';
 import SuggestionList from '@/components/SuggestionList';
+import SchemeManager from '@/components/SchemeManager';
 import { usePaletteStore, ROLE_ORDER, ROLE_LABEL } from '@/store/usePaletteStore';
 
 const Home: React.FC = () => {
@@ -121,6 +122,10 @@ const Home: React.FC = () => {
                   {copied === 'all' ? '已复制' : '复制'}
                 </button>
               </div>
+            </SectionCard>
+
+            <SectionCard title="方案存档" icon={<Archive size={16} />} accent="indigo" delay={75}>
+              <SchemeManager />
             </SectionCard>
           </aside>
 
