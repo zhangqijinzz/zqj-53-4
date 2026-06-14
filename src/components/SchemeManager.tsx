@@ -8,7 +8,7 @@ import {
   buildExportData, downloadJson, parseImportJson, findConflicts,
 } from '@/utils/schemeIO';
 import type { ImportParseResult, ExportedScheme } from '@/utils/schemeIO';
-import ConflictDialog from '@/components/ConflictDialog';
+import ConflictDialog, { ConflictPair } from '@/components/ConflictDialog';
 
 const ColorBar: React.FC<{ colors: PaletteScheme['colors'] }> = ({ colors }) => (
   <div className="flex h-6 rounded-md overflow-hidden border border-canvas-200">
@@ -26,7 +26,7 @@ const SchemeManager: React.FC = () => {
   const [saveName, setSaveName] = useState('');
   const [importResult, setImportResult] = useState<ImportParseResult | null>(null);
   const [pendingImport, setPendingImport] = useState<ExportedScheme[] | null>(null);
-  const [conflictSchemes, setConflictSchemes] = useState<PaletteScheme[] | null>(null);
+  const [conflictPairs, setConflictPairs] = useState<ConflictPair[] | null>(null);
   const [showSaveInput, setShowSaveInput] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -62,7 +62,7 @@ const SchemeManager: React.FC = () => {
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setImportResult(null);
     setPendingImport(null);
-    setConflictSchemes(null);
+    setConflictPairs(null);
 
     const file = e.target.files?.[0];
     if (!file) return;
@@ -79,16 +79,30 @@ const SchemeManager: React.FC = () => {
           return;
         }
         const result = parseImportJson(raw);
-        setImportResult(result);
 
-        if (result.valid.length === 0) return;
+        if (result.valid.length === 0) {
+          setImportResult(result);
+          return;
+        }
 
         const conflicts = findConflicts(result.valid, schemes);
         if (conflicts.length > 0) {
+          const localMap = new Map(schemes.map((s) => [s.name, s]));
+          const pairs: ConflictPair[] = conflicts.map((incoming) => {
+            const existing = localMap.get(incoming.name)!;
+            return {
+              incoming: incoming as PaletteScheme,
+              existing,
+            };
+          });
           setPendingImport(result.valid);
-          setConflictSchemes(conflicts as PaletteScheme[]);
+          setConflictPairs(pairs);
+          if (result.errors.length > 0) {
+            setImportResult({ valid: [], errors: result.errors });
+          }
         } else {
           mergeSchemes(result.valid, []);
+          setImportResult(result);
         }
       } catch {
         setImportResult({
@@ -112,23 +126,28 @@ const SchemeManager: React.FC = () => {
   const handleConflictResolve = (overwriteNames: string[]) => {
     if (pendingImport) {
       mergeSchemes(pendingImport, overwriteNames);
+      setImportResult({
+        valid: pendingImport,
+        errors: [],
+      });
     }
     setPendingImport(null);
-    setConflictSchemes(null);
+    setConflictPairs(null);
   };
 
   const handleConflictCancel = () => {
     setPendingImport(null);
-    setConflictSchemes(null);
+    setConflictPairs(null);
+    setImportResult(null);
   };
 
   const triggerImport = () => fileInputRef.current?.click();
 
   return (
     <>
-      {conflictSchemes && (
+      {conflictPairs && (
         <ConflictDialog
-          conflicts={conflictSchemes}
+          conflicts={conflictPairs}
           onResolve={handleConflictResolve}
           onCancel={handleConflictCancel}
         />

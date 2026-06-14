@@ -5,13 +5,18 @@ import { ROLE_ORDER } from '@/store/usePaletteStore';
 
 export type ConflictChoice = 'overwrite' | 'keep';
 
+export interface ConflictPair {
+  incoming: PaletteScheme;
+  existing: PaletteScheme;
+}
+
 interface ConflictItem {
-  scheme: PaletteScheme;
+  pair: ConflictPair;
   choice: ConflictChoice;
 }
 
 interface Props {
-  conflicts: PaletteScheme[];
+  conflicts: ConflictPair[];
   onResolve: (overwriteNames: string[]) => void;
   onCancel: () => void;
 }
@@ -26,7 +31,7 @@ const ColorBar: React.FC<{ colors: PaletteScheme['colors'] }> = ({ colors }) => 
 
 const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onCancel }) => {
   const [items, setItems] = React.useState<ConflictItem[]>(
-    conflicts.map((scheme) => ({ scheme, choice: 'keep' as ConflictChoice })),
+    conflicts.map((pair) => ({ pair, choice: 'keep' as ConflictChoice })),
   );
 
   const setChoice = (index: number, choice: ConflictChoice) => {
@@ -44,7 +49,7 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onCancel }) => 
   const handleResolve = () => {
     const overwriteNames = items
       .filter((item) => item.choice === 'overwrite')
-      .map((item) => item.scheme.name);
+      .map((item) => item.pair.incoming.name);
     onResolve(overwriteNames);
   };
 
@@ -83,27 +88,38 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onCancel }) => 
         <div className="flex-1 overflow-y-auto px-5 pb-4 space-y-3">
           {items.map((item, idx) => (
             <div
-              key={item.scheme.name}
+              key={item.pair.incoming.name}
               className="rounded-xl border border-canvas-200 p-3 space-y-2"
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-stone-800">
-                  {item.scheme.name}
-                </span>
-                <span className="text-[10px] text-stone-400 font-mono">
-                  {new Date(item.scheme.timestamp).toLocaleString('zh-CN')}
+                  {item.pair.incoming.name}
                 </span>
               </div>
 
               <div className="grid grid-cols-[1fr_20px_1fr] items-center gap-2">
                 <div>
-                  <span className="text-[10px] text-stone-400 mb-1 block">导入</span>
-                  <ColorBar colors={item.scheme.colors} />
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] text-stone-400 font-medium">导入</span>
+                    <span className="text-[10px] text-stone-400 font-mono">
+                      {new Date(item.pair.incoming.timestamp).toLocaleDateString('zh-CN', {
+                        month: '2-digit', day: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                  <ColorBar colors={item.pair.incoming.colors} />
                 </div>
                 <ArrowRight size={14} className="text-stone-300 mx-auto" />
                 <div>
-                  <span className="text-[10px] text-stone-400 mb-1 block">本地</span>
-                  <ColorBar colors={item.scheme.colors} />
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] text-stone-400 font-medium">本地</span>
+                    <span className="text-[10px] text-stone-400 font-mono">
+                      {new Date(item.pair.existing.timestamp).toLocaleDateString('zh-CN', {
+                        month: '2-digit', day: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                  <ColorBar colors={item.pair.existing.colors} />
                 </div>
               </div>
 
